@@ -8,6 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@600;700&family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
   <style>
     :root {
       --forest: #1b3a2f;
@@ -351,6 +352,9 @@
       </button>
     </div>
     <div class="flex items-center gap-1.5">
+      <button id="hud-qr-btn" type="button" class="tap-obj bg-[#1b3a2f] text-[#fdf6e3] border border-[#d4a34a]/70 rounded-full px-3 py-1.5 text-xs font-medium" title="Instagram Story QR Card">
+        📲 QR
+      </button>
       <button id="hud-photo-btn" type="button" class="tap-obj bg-[#1b3a2f] text-[#fdf6e3] border border-[#d4a34a]/70 rounded-full px-3 py-1.5 text-xs font-medium">
         📷 Booth
       </button>
@@ -903,15 +907,38 @@
     <div class="parchment w-full max-w-md p-4 relative font-ui max-h-[92vh] overflow-y-auto">
       <button type="button" data-close="photo-modal" class="absolute top-3 right-3 text-lg font-bold text-[#9e2a2b]">✕</button>
       <h3 class="font-hand text-3xl text-[#9e2a2b] text-center mb-2">Festive Photobooth</h3>
-      <div class="grid grid-cols-2 gap-2 mb-2 text-xs">
-        <select id="photo-frame-select" class="rounded-lg border border-[#d4a34a] px-2 py-1.5 bg-white text-[#2b1d14]">
-          <option value="polaroid">Vintage Polaroid</option>
-          <option value="velvet">Velvet Storybook</option>
-          <option value="pine">Pine & Fairy Lights</option>
-          <option value="globe">Golden Snow Globe</option>
+      <div class="grid grid-cols-1 gap-2 mb-2 text-xs">
+        <select id="photo-frame-select" class="w-full rounded-lg border border-[#d4a34a] px-2.5 py-2 bg-white text-[#2b1d14] font-medium">
+          <option value="polaroid">Vintage Polaroid (Holly & Tape)</option>
+          <option value="velvet">Velvet Storybook (Ornate Gold)</option>
+          <option value="pine">Pine & Fairy Lights (Glowing String)</option>
+          <option value="globe">Golden Snow Globe (Glass & Brass)</option>
         </select>
-        <input id="photo-upload" type="file" accept="image/*" class="text-[11px] self-center" />
+        <div class="grid grid-cols-2 gap-2">
+          <label class="tap-obj flex items-center justify-center gap-1.5 bg-[#1b3a2f] text-[#fdf6e3] border border-[#d4a34a] rounded-lg py-2 px-2 cursor-pointer font-medium text-center">
+            <span>📁 Upload Photo</span>
+            <input id="photo-upload" type="file" accept="image/*" class="hidden" />
+          </label>
+          <button id="photo-camera-btn" type="button" class="tap-obj flex items-center justify-center gap-1.5 bg-[#9e2a2b] text-[#fdf6e3] border border-[#d4a34a] rounded-lg py-2 px-2 font-medium">
+            <span>📸 Take Photo</span>
+          </button>
+          <input id="photo-camera-fallback" type="file" accept="image/*" capture="user" class="hidden" />
+        </div>
       </div>
+
+      <!-- Live Camera Viewfinder (shown when Take Photo is active) -->
+      <div id="camera-viewfinder" class="hidden mb-2 rounded-xl overflow-hidden border-2 border-[#d4a34a] bg-black relative">
+        <video id="camera-video" autoplay playsinline muted class="w-full h-auto block max-h-64 object-cover"></video>
+        <div class="flex justify-center gap-2 p-2 bg-[#0f241d]">
+          <button id="camera-capture-btn" type="button" class="tap-obj bg-[#d4a34a] text-[#1b3a2f] rounded-full px-4 py-1.5 text-xs font-bold">
+            ⭕ Snap Photo
+          </button>
+          <button id="camera-cancel-btn" type="button" class="tap-obj bg-[#2d1a1b] text-[#fdf6e3] border border-[#d4a34a]/60 rounded-full px-3 py-1.5 text-xs">
+            Cancel
+          </button>
+        </div>
+      </div>
+
       <input id="photo-caption" type="text" maxlength="40" value="Merry Christmas 2026!" class="w-full rounded-lg border border-[#d4a34a] px-2.5 py-1.5 text-xs bg-white text-[#2b1d14] mb-2" placeholder="Custom caption..." />
       <canvas id="photobooth-canvas" width="720" height="820" class="w-full h-auto rounded-xl border-2 border-[#d4a34a] mb-2 bg-[#1b3a2f]"></canvas>
       <button id="photo-download-btn" type="button" class="tap-obj w-full bg-[#9e2a2b] text-[#fdf6e3] border-2 border-[#d4a34a] rounded-full py-2 text-xs font-semibold">
@@ -942,6 +969,21 @@
       <h3 class="font-hand text-4xl text-[#9e2a2b] mb-2">Secret Star Message!</h3>
       <p id="star-secret-text" class="text-sm leading-relaxed text-[#2b1d14] mb-4"></p>
       <p class="font-hand text-2xl text-[#1b3a2f]">Keep shining, Devanshu</p>
+    </div>
+  </div>
+
+  <!-- MODAL: INSTAGRAM STORY QR CARD -->
+  <div id="qr-modal" class="modal-backdrop">
+    <div class="parchment w-full max-w-sm p-4 relative font-ui max-h-[92vh] overflow-y-auto text-center">
+      <button type="button" data-close="qr-modal" class="absolute top-3 right-3 text-lg font-bold text-[#9e2a2b]">✕</button>
+      <h3 class="font-hand text-3xl text-[#9e2a2b] mb-1">Instagram Story QR Card</h3>
+      <p class="text-[11px] text-[#5c4033] mb-2">9:16 vertical card ready to post on your story</p>
+      <input id="qr-link-input" type="url" value="https://laizy-me.github.io/Christmas-Wish/" readonly class="w-full rounded-lg border border-[#d4a34a] px-2.5 py-1.5 text-xs bg-white text-[#2b1d14] mb-2 text-center font-medium" />
+      <canvas id="qr-story-canvas" width="1080" height="1920" class="w-full max-w-[230px] h-auto mx-auto rounded-xl border-2 border-[#d4a34a] shadow-lg mb-3 bg-[#102520]"></canvas>
+      <button id="qr-download-btn" type="button" class="tap-obj w-full bg-[#9e2a2b] text-[#fdf6e3] border-2 border-[#d4a34a] rounded-full py-2 text-xs font-semibold">
+        ⬇ Download Story QR PNG
+      </button>
+      <div id="qr-hidden-host" class="hp-field" aria-hidden="true"></div>
     </div>
   </div>
 
@@ -1118,10 +1160,15 @@
                 if (v >= 0.45 || state.muted) clearInterval(audioFadeTimer);
               }, 120);
             }).catch(() => {
+              // Autoplay was blocked by browser; wait for next user gesture
+              audioUnlocked = false;
               if (bgAudio.error) startFallbackMusic();
             });
+          } else {
+            audioUnlocked = true;
           }
         } catch (e) {
+          audioUnlocked = false;
           startFallbackMusic();
         }
       }
@@ -1130,13 +1177,18 @@
         if (!state.muted) startFallbackMusic();
       });
 
-      function unlockAudioOnce() {
-        if (audioUnlocked || state.muted) return;
-        audioUnlocked = true;
-        if (!usingFallback) startBgMusic();
+      function unlockAudioOnGesture() {
+        if (state.muted) return;
+        if (audioUnlocked && !bgAudio.paused) return;
+        if (usingFallback) {
+          startFallbackMusic();
+          audioUnlocked = true;
+        } else {
+          startBgMusic();
+        }
       }
-      ['click', 'touchstart', 'keydown'].forEach(ev => {
-        window.addEventListener(ev, unlockAudioOnce, { once: true, passive: true });
+      ['click', 'touchstart', 'pointerdown', 'keydown'].forEach(ev => {
+        window.addEventListener(ev, unlockAudioOnGesture, { passive: true });
       });
 
       audioBtn.addEventListener('click', () => {
@@ -1192,6 +1244,7 @@
         const el = document.getElementById(id);
         if (el) el.classList.remove('open');
         if (id === 'minigame-modal') stopMiniGame();
+        if (id === 'photo-modal') stopCameraStream();
       }
       document.querySelectorAll('[data-close]').forEach(btn => {
         btn.addEventListener('click', () => closeModal(btn.dataset.close));
@@ -1456,22 +1509,50 @@
         openModal('minigame-modal');
 
         stopMiniGame();
-        miniGameInterval = setInterval(() => {
-          const isCoal = Math.random() < 0.3;
+        const spawnItem = () => {
+          if (!miniGameInterval) return;
+          const isCoal = Math.random() < 0.28;
           const item = document.createElement('button');
           item.type = 'button';
           item.textContent = isCoal ? '🪨' : '🎁';
           item.style.position = 'absolute';
-          item.style.fontSize = '30px';
-          item.style.left = Math.random() * 82 + 4 + '%';
-          item.style.top = '-36px';
-          item.style.transition = 'top 2.4s linear';
+          item.style.fontSize = '34px';
+          item.style.lineHeight = '1';
+          item.style.padding = '4px';
+          item.style.background = 'transparent';
+          item.style.border = 'none';
+          item.style.left = (Math.random() * 78 + 6) + '%';
+          item.style.top = '-40px';
           item.style.cursor = 'pointer';
+          item.style.userSelect = 'none';
+          item.style.zIndex = '5';
           arena.appendChild(item);
 
-          requestAnimationFrame(() => { item.style.top = '240px'; });
+          let y = -40;
+          const speed = 1.6 + Math.random() * 1.1;
+          let removed = false;
 
-          item.addEventListener('click', () => {
+          const fall = () => {
+            if (removed || !miniGameInterval) {
+              if (!removed) item.remove();
+              return;
+            }
+            y += speed;
+            item.style.top = y + 'px';
+            if (y > 240) {
+              removed = true;
+              item.remove();
+              return;
+            }
+            requestAnimationFrame(fall);
+          };
+          requestAnimationFrame(fall);
+
+          const catchItem = (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            if (removed) return;
+            removed = true;
             if (isCoal) {
               vibrate(80);
               miniGameCaught = Math.max(0, miniGameCaught - 1);
@@ -1491,10 +1572,12 @@
             }
             document.getElementById('minigame-score').textContent = `Caught: ${miniGameCaught} / 5`;
             item.remove();
-          });
+          };
+          item.addEventListener('pointerdown', catchItem);
+        };
 
-          setTimeout(() => item.remove(), 2500);
-        }, 700);
+        miniGameInterval = setInterval(spawnItem, 750);
+        spawnItem();
       });
 
       // Scene 4: Post Office Letter & Stamp
@@ -1706,6 +1789,56 @@
       const pbCtx = pbCanvas.getContext('2d');
       const pbFrame = document.getElementById('photo-frame-select');
       const pbCaption = document.getElementById('photo-caption');
+      const cameraViewfinder = document.getElementById('camera-viewfinder');
+      const cameraVideo = document.getElementById('camera-video');
+      const cameraFallback = document.getElementById('photo-camera-fallback');
+      let cameraStream = null;
+
+      function stopCameraStream() {
+        if (cameraStream) {
+          cameraStream.getTracks().forEach(t => t.stop());
+          cameraStream = null;
+        }
+        cameraVideo.srcObject = null;
+        cameraViewfinder.classList.add('hidden');
+      }
+
+      function drawHolly(ctx, x, y, scale) {
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.scale(scale, scale);
+        // Leaves
+        ctx.fillStyle = '#1b5e3c';
+        ctx.beginPath();
+        ctx.ellipse(-16, 0, 18, 9, -0.45, 0, Math.PI * 2);
+        ctx.ellipse(16, 0, 18, 9, 0.45, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#0f3324';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+        // Berries
+        ctx.fillStyle = '#b91c1c';
+        [[-5, -3], [5, -3], [0, 5]].forEach(([bx, by]) => {
+          ctx.beginPath();
+          ctx.arc(bx, by, 5.5, 0, Math.PI * 2);
+          ctx.fill();
+        });
+        ctx.restore();
+      }
+
+      function drawSparkle(ctx, x, y, r, color) {
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.fillStyle = color;
+        ctx.beginPath();
+        ctx.moveTo(0, -r);
+        ctx.quadraticCurveTo(0, 0, r, 0);
+        ctx.quadraticCurveTo(0, 0, 0, r);
+        ctx.quadraticCurveTo(0, 0, -r, 0);
+        ctx.quadraticCurveTo(0, 0, 0, -r);
+        ctx.fill();
+        ctx.restore();
+      }
 
       function drawPhotobooth() {
         const w = pbCanvas.width, h = pbCanvas.height;
@@ -1714,61 +1847,205 @@
         pbCtx.clearRect(0, 0, w, h);
 
         if (frame === 'polaroid') {
-          pbCtx.fillStyle = '#fdf6e3';
+          // Warm vintage cream paper with subtle grain border
+          const grad = pbCtx.createLinearGradient(0, 0, w, h);
+          grad.addColorStop(0, '#fffaf0');
+          grad.addColorStop(1, '#f5e8cc');
+          pbCtx.fillStyle = grad;
           pbCtx.fillRect(0, 0, w, h);
-          drawPhotoIntoRect(48, 52, w - 96, 610);
-          pbCtx.fillStyle = '#9e2a2b';
-          pbCtx.font = 'bold 42px "Dancing Script", cursive, serif';
-          pbCtx.textAlign = 'center';
-          pbCtx.fillText(cap, w / 2, 740);
-          pbCtx.fillStyle = '#1b3a2f';
-          pbCtx.font = '20px "Inter", sans-serif';
-          pbCtx.fillText('A Little Christmas Wonderland • 2026', w / 2, 785);
-        } else if (frame === 'velvet') {
-          pbCtx.fillStyle = '#63151d';
-          pbCtx.fillRect(0, 0, w, h);
+
+          // Subtle inner dashed stitch
+          pbCtx.strokeStyle = 'rgba(158, 42, 43, 0.28)';
+          pbCtx.lineWidth = 2.5;
+          pbCtx.setLineDash([10, 8]);
+          pbCtx.strokeRect(20, 20, w - 40, h - 40);
+          pbCtx.setLineDash([]);
+
+          // Photo shadow & frame
+          pbCtx.fillStyle = 'rgba(43, 29, 20, 0.14)';
+          pbCtx.fillRect(56, 62, w - 104, 594);
+          drawPhotoIntoRect(50, 54, w - 100, 594);
           pbCtx.strokeStyle = '#d4a34a';
-          pbCtx.lineWidth = 14;
-          pbCtx.strokeRect(24, 24, w - 48, h - 48);
-          drawPhotoIntoRect(64, 72, w - 128, 580);
-          pbCtx.fillStyle = '#f3d078';
+          pbCtx.lineWidth = 3;
+          pbCtx.strokeRect(50, 54, w - 100, 594);
+
+          // Washi tape corners
+          pbCtx.save();
+          pbCtx.translate(64, 54);
+          pbCtx.rotate(-0.42);
+          pbCtx.fillStyle = 'rgba(158, 42, 43, 0.78)';
+          pbCtx.fillRect(-44, -12, 88, 24);
+          pbCtx.restore();
+          pbCtx.save();
+          pbCtx.translate(w - 64, 54);
+          pbCtx.rotate(0.42);
+          pbCtx.fillStyle = 'rgba(27, 58, 47, 0.78)';
+          pbCtx.fillRect(-44, -12, 88, 24);
+          pbCtx.restore();
+
+          // Holly accent + caption
+          drawHolly(pbCtx, 118, 738, 1.05);
+          drawHolly(pbCtx, w - 118, 738, 1.05);
+          pbCtx.fillStyle = '#9e2a2b';
           pbCtx.font = 'bold 46px "Dancing Script", cursive, serif';
           pbCtx.textAlign = 'center';
-          pbCtx.fillText(cap, w / 2, 735);
-        } else if (frame === 'pine') {
-          pbCtx.fillStyle = '#143326';
+          pbCtx.fillText(cap, w / 2, 744);
+          pbCtx.fillStyle = '#4a3525';
+          pbCtx.font = '600 18px "Inter", sans-serif';
+          pbCtx.fillText('A LITTLE CHRISTMAS WONDERLAND • 2026', w / 2, 788);
+        } else if (frame === 'velvet') {
+          // Deep cranberry velvet gradient
+          const grad = pbCtx.createRadialGradient(w / 2, h / 2, 120, w / 2, h / 2, 560);
+          grad.addColorStop(0, '#7d1b24');
+          grad.addColorStop(1, '#3d0b10');
+          pbCtx.fillStyle = grad;
           pbCtx.fillRect(0, 0, w, h);
-          for (let i = 0; i < 14; i++) {
-            pbCtx.fillStyle = i % 2 === 0 ? '#ffd97d' : '#ff6b6b';
-            pbCtx.beginPath();
-            pbCtx.arc(40 + i * 48, 30, 8, 0, Math.PI * 2);
-            pbCtx.fill();
-          }
-          drawPhotoIntoRect(56, 70, w - 112, 595);
-          pbCtx.fillStyle = '#fdf6e3';
-          pbCtx.font = 'bold 44px "Dancing Script", cursive, serif';
-          pbCtx.textAlign = 'center';
-          pbCtx.fillText(cap, w / 2, 745);
-        } else {
-          pbCtx.fillStyle = '#0e192f';
-          pbCtx.fillRect(0, 0, w, h);
-          pbCtx.save();
-          pbCtx.beginPath();
-          pbCtx.arc(w / 2, 345, 290, 0, Math.PI * 2);
-          pbCtx.clip();
-          drawPhotoIntoRect(70, 55, w - 140, 580);
-          pbCtx.restore();
+
+          // Ornate double gold border
           pbCtx.strokeStyle = '#d4a34a';
           pbCtx.lineWidth = 10;
-          pbCtx.beginPath();
-          pbCtx.arc(w / 2, 345, 290, 0, Math.PI * 2);
-          pbCtx.stroke();
-          pbCtx.fillStyle = '#5c361a';
-          pbCtx.fillRect(190, 620, w - 380, 90);
-          pbCtx.fillStyle = '#d4a34a';
-          pbCtx.font = 'bold 34px "Dancing Script", cursive, serif';
+          pbCtx.strokeRect(24, 24, w - 48, h - 48);
+          pbCtx.lineWidth = 2.5;
+          pbCtx.strokeRect(42, 42, w - 84, h - 84);
+
+          // Corner sparkles
+          [[52, 52], [w - 52, 52], [52, h - 52], [w - 52, h - 52]].forEach(([sx, sy]) => {
+            drawSparkle(pbCtx, sx, sy, 14, '#ffd97d');
+          });
+
+          drawPhotoIntoRect(68, 78, w - 136, 568);
+          pbCtx.strokeStyle = '#f3d078';
+          pbCtx.lineWidth = 5;
+          pbCtx.strokeRect(68, 78, w - 136, 568);
+
+          // Ribbon divider + caption
+          pbCtx.fillStyle = '#f3d078';
+          pbCtx.font = 'bold 50px "Dancing Script", cursive, serif';
           pbCtx.textAlign = 'center';
-          pbCtx.fillText(cap, w / 2, 676);
+          pbCtx.fillText(cap, w / 2, 730);
+          drawSparkle(pbCtx, w / 2 - 190, 720, 9, '#ffd97d');
+          drawSparkle(pbCtx, w / 2 + 190, 720, 9, '#ffd97d');
+          pbCtx.fillStyle = 'rgba(253, 246, 227, 0.8)';
+          pbCtx.font = 'italic 20px "Playfair Display", Georgia, serif';
+          pbCtx.fillText('Warm Wishes from Devanshu • 2026', w / 2, 774);
+        } else if (frame === 'pine') {
+          // Forest pine night gradient
+          const grad = pbCtx.createLinearGradient(0, 0, 0, h);
+          grad.addColorStop(0, '#0f2b20');
+          grad.addColorStop(1, '#1a4233');
+          pbCtx.fillStyle = grad;
+          pbCtx.fillRect(0, 0, w, h);
+
+          // Soft falling snow dots
+          pbCtx.fillStyle = 'rgba(253, 246, 227, 0.35)';
+          for (let i = 0; i < 36; i++) {
+            pbCtx.beginPath();
+            pbCtx.arc((i * 173 + 25) % w, (i * 227 + 40) % h, (i % 3) + 2, 0, Math.PI * 2);
+            pbCtx.fill();
+          }
+
+          drawPhotoIntoRect(58, 92, w - 116, 575);
+          pbCtx.strokeStyle = '#fdf6e3';
+          pbCtx.lineWidth = 5;
+          pbCtx.strokeRect(58, 92, w - 116, 575);
+
+          // Draped glowing fairy light wire along top
+          pbCtx.strokeStyle = '#2d4a3a';
+          pbCtx.lineWidth = 4;
+          pbCtx.beginPath();
+          pbCtx.moveTo(0, 32);
+          pbCtx.quadraticCurveTo(w * 0.25, 76, w * 0.5, 42);
+          pbCtx.quadraticCurveTo(w * 0.75, 76, w, 32);
+          pbCtx.stroke();
+
+          const bulbColors = ['#ffd97d', '#ff6b6b', '#7ae582', '#64dfdf', '#fff3b0'];
+          for (let i = 0; i < 13; i++) {
+            const bx = 36 + i * 54;
+            const by = 40 + Math.sin((i / 12) * Math.PI * 2) * 14 + (i % 2 === 0 ? 8 : 2);
+            const col = bulbColors[i % bulbColors.length];
+            pbCtx.save();
+            pbCtx.fillStyle = col;
+            pbCtx.shadowColor = col;
+            pbCtx.shadowBlur = 16;
+            pbCtx.beginPath();
+            pbCtx.arc(bx, by, 9, 0, Math.PI * 2);
+            pbCtx.fill();
+            pbCtx.restore();
+          }
+
+          // Bottom holly sprigs + caption
+          drawHolly(pbCtx, 108, 742, 1.1);
+          drawHolly(pbCtx, w - 108, 742, 1.1);
+          pbCtx.fillStyle = '#fdf6e3';
+          pbCtx.font = 'bold 48px "Dancing Script", cursive, serif';
+          pbCtx.textAlign = 'center';
+          pbCtx.fillText(cap, w / 2, 748);
+          pbCtx.fillStyle = '#d4a34a';
+          pbCtx.font = '600 18px "Inter", sans-serif';
+          pbCtx.fillText('CHRISTMAS 2026 • MERRY & BRIGHT', w / 2, 788);
+        } else {
+          // Starlit midnight sky
+          const grad = pbCtx.createRadialGradient(w / 2, 310, 60, w / 2, 360, 560);
+          grad.addColorStop(0, '#1e355e');
+          grad.addColorStop(1, '#091124');
+          pbCtx.fillStyle = grad;
+          pbCtx.fillRect(0, 0, w, h);
+
+          // Twinkling stars
+          for (let i = 0; i < 24; i++) {
+            drawSparkle(pbCtx, (i * 157 + 40) % w, (i * 109 + 30) % 720, (i % 3) * 3 + 4, 'rgba(255, 224, 130, 0.75)');
+          }
+
+          // Snow globe glass circle with photo
+          pbCtx.save();
+          pbCtx.beginPath();
+          pbCtx.arc(w / 2, 340, 290, 0, Math.PI * 2);
+          pbCtx.clip();
+          drawPhotoIntoRect(70, 50, w - 140, 580);
+          // Soft snowfall overlay inside globe
+          pbCtx.fillStyle = 'rgba(255,255,255,0.65)';
+          for (let i = 0; i < 32; i++) {
+            pbCtx.beginPath();
+            pbCtx.arc(90 + (i * 113) % 540, 70 + (i * 137) % 520, (i % 3) + 2, 0, Math.PI * 2);
+            pbCtx.fill();
+          }
+          // Glass reflection highlight
+          pbCtx.strokeStyle = 'rgba(255,255,255,0.35)';
+          pbCtx.lineWidth = 18;
+          pbCtx.beginPath();
+          pbCtx.arc(w / 2, 340, 260, Math.PI * 1.12, Math.PI * 1.48);
+          pbCtx.stroke();
+          pbCtx.restore();
+
+          // Golden rim
+          pbCtx.strokeStyle = '#d4a34a';
+          pbCtx.lineWidth = 12;
+          pbCtx.beginPath();
+          pbCtx.arc(w / 2, 340, 290, 0, Math.PI * 2);
+          pbCtx.stroke();
+
+          // Carved wooden pedestal & brass nameplate
+          pbCtx.fillStyle = '#4e2d15';
+          pbCtx.beginPath();
+          pbCtx.roundRect(160, 610, w - 320, 128, 22);
+          pbCtx.fill();
+          pbCtx.strokeStyle = '#d4a34a';
+          pbCtx.lineWidth = 5;
+          pbCtx.stroke();
+
+          pbCtx.fillStyle = '#d4a34a';
+          pbCtx.beginPath();
+          pbCtx.roundRect(195, 636, w - 390, 74, 12);
+          pbCtx.fill();
+
+          pbCtx.fillStyle = '#2b1d14';
+          pbCtx.font = 'bold 36px "Dancing Script", cursive, serif';
+          pbCtx.textAlign = 'center';
+          pbCtx.fillText(cap, w / 2, 684);
+
+          pbCtx.fillStyle = '#fdf6e3';
+          pbCtx.font = '600 18px "Inter", sans-serif';
+          pbCtx.fillText('A LITTLE CHRISTMAS WONDERLAND • 2026', w / 2, 782);
         }
       }
 
@@ -1784,13 +2061,29 @@
           pbCtx.drawImage(uploadedPhoto, x + (w - nw) / 2, y + (h - nh) / 2, nw, nh);
           pbCtx.restore();
         } else {
-          pbCtx.fillStyle = '#1b3a2f';
+          const grad = pbCtx.createLinearGradient(x, y, x, y + h);
+          grad.addColorStop(0, '#143326');
+          grad.addColorStop(1, '#244d3c');
+          pbCtx.fillStyle = grad;
           pbCtx.fillRect(x, y, w, h);
           pbCtx.fillStyle = '#d4a34a';
           pbCtx.font = 'bold 34px "Dancing Script", cursive, serif';
           pbCtx.textAlign = 'center';
-          pbCtx.fillText('Upload a photo to preview!', x + w / 2, y + h / 2);
+          pbCtx.fillText('Upload or snap a photo!', x + w / 2, y + h / 2 - 10);
+          pbCtx.fillStyle = 'rgba(253, 246, 227, 0.78)';
+          pbCtx.font = '20px "Inter", sans-serif';
+          pbCtx.fillText('Choose a festive frame above ✨', x + w / 2, y + h / 2 + 30);
         }
+      }
+
+      function loadPhotoFile(file) {
+        if (!file) return;
+        const img = new Image();
+        img.onload = () => {
+          uploadedPhoto = img;
+          drawPhotobooth();
+        };
+        img.src = URL.createObjectURL(file);
       }
 
       document.getElementById('hud-photo-btn').addEventListener('click', () => {
@@ -1800,19 +2093,200 @@
       pbFrame.addEventListener('change', drawPhotobooth);
       pbCaption.addEventListener('input', drawPhotobooth);
       document.getElementById('photo-upload').addEventListener('change', (e) => {
-        const file = e.target.files && e.target.files[0];
-        if (!file) return;
+        loadPhotoFile(e.target.files && e.target.files[0]);
+      });
+      cameraFallback.addEventListener('change', (e) => {
+        loadPhotoFile(e.target.files && e.target.files[0]);
+      });
+
+      document.getElementById('photo-camera-btn').addEventListener('click', async () => {
+        if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+          try {
+            cameraStream = await navigator.mediaDevices.getUserMedia({
+              video: { facingMode: 'user' },
+              audio: false
+            });
+            cameraVideo.srcObject = cameraStream;
+            cameraViewfinder.classList.remove('hidden');
+            return;
+          } catch (err) {
+            // Fall back to native mobile camera input
+          }
+        }
+        cameraFallback.click();
+      });
+
+      document.getElementById('camera-capture-btn').addEventListener('click', () => {
+        if (!cameraVideo.videoWidth) return;
+        const snap = document.createElement('canvas');
+        snap.width = cameraVideo.videoWidth;
+        snap.height = cameraVideo.videoHeight;
+        snap.getContext('2d').drawImage(cameraVideo, 0, 0, snap.width, snap.height);
         const img = new Image();
         img.onload = () => {
           uploadedPhoto = img;
           drawPhotobooth();
+          sfxBell();
         };
-        img.src = URL.createObjectURL(file);
+        img.src = snap.toDataURL('image/png');
+        stopCameraStream();
       });
+
+      document.getElementById('camera-cancel-btn').addEventListener('click', stopCameraStream);
+
       document.getElementById('photo-download-btn').addEventListener('click', () => {
         const a = document.createElement('a');
         a.download = 'christmas-photobooth-2026.png';
         a.href = pbCanvas.toDataURL('image/png');
+        a.click();
+        sfxBell();
+      });
+
+      // Instagram Story QR Card Generator (1080x1920)
+      const qrCanvas = document.getElementById('qr-story-canvas');
+      const qrCtx = qrCanvas.getContext('2d');
+      const qrLinkInput = document.getElementById('qr-link-input');
+      const qrHiddenHost = document.getElementById('qr-hidden-host');
+
+      function drawQrStoryCard() {
+        const url = 'https://laizy-me.github.io/Christmas-Wish/';
+        if (qrLinkInput) qrLinkInput.value = url;
+        const w = qrCanvas.width, h = qrCanvas.height;
+
+        // Festive night-forest gradient background
+        const grad = qrCtx.createLinearGradient(0, 0, 0, h);
+        grad.addColorStop(0, '#0f241d');
+        grad.addColorStop(0.5, '#1b3a2f');
+        grad.addColorStop(1, '#2b1215');
+        qrCtx.fillStyle = grad;
+        qrCtx.fillRect(0, 0, w, h);
+
+        // Soft decorative snowflakes
+        qrCtx.fillStyle = 'rgba(253, 246, 227, 0.35)';
+        for (let i = 0; i < 48; i++) {
+          const sx = (i * 197 + 60) % w;
+          const sy = (i * 311 + 80) % h;
+          const sr = (i % 4) * 2.5 + 3;
+          qrCtx.beginPath();
+          qrCtx.arc(sx, sy, sr, 0, Math.PI * 2);
+          qrCtx.fill();
+        }
+
+        // Gold double border
+        qrCtx.strokeStyle = '#d4a34a';
+        qrCtx.lineWidth = 10;
+        qrCtx.strokeRect(48, 48, w - 96, h - 96);
+        qrCtx.lineWidth = 3;
+        qrCtx.strokeRect(68, 68, w - 136, h - 136);
+
+        // Header text
+        qrCtx.textAlign = 'center';
+        qrCtx.fillStyle = '#d4a34a';
+        qrCtx.font = 'bold 92px "Dancing Script", cursive, serif';
+        qrCtx.fillText('A Little Christmas', w / 2, 260);
+        qrCtx.fillText('Wonderland', w / 2, 360);
+
+        qrCtx.fillStyle = '#fdf6e3';
+        qrCtx.font = 'italic 38px "Playfair Display", Georgia, serif';
+        qrCtx.fillText('A little gift made just for you', w / 2, 445);
+
+        // Cream parchment QR frame
+        const boxSize = 640;
+        const bx = (w - boxSize) / 2;
+        const by = 570;
+        qrCtx.fillStyle = '#ffffff';
+        qrCtx.beginPath();
+        qrCtx.roundRect(bx, by, boxSize, boxSize, 40);
+        qrCtx.fill();
+        qrCtx.strokeStyle = '#d4a34a';
+        qrCtx.lineWidth = 8;
+        qrCtx.stroke();
+
+        // Generate real scannable QR code with crisp black-on-white contrast
+        qrHiddenHost.innerHTML = '';
+        const pad = 48;
+        const drawFallbackApiQr = () => {
+          const apiImg = new Image();
+          apiImg.crossOrigin = 'anonymous';
+          apiImg.onload = () => {
+            qrCtx.imageSmoothingEnabled = false;
+            qrCtx.drawImage(apiImg, bx + pad, by + pad, boxSize - pad * 2, boxSize - pad * 2);
+            qrCtx.imageSmoothingEnabled = true;
+          };
+          apiImg.src = `https://api.qrserver.com/v1/create-qr-code/?size=544x544&margin=12&ecc=M&data=${encodeURIComponent(url)}`;
+        };
+
+        if (typeof QRCode === 'function') {
+          try {
+            new QRCode(qrHiddenHost, {
+              text: url,
+              width: 544,
+              height: 544,
+              colorDark: '#000000',
+              colorLight: '#ffffff',
+              correctLevel: QRCode.CorrectLevel.M
+            });
+            const drawGeneratedQr = (attempts) => {
+              const genCanvas = qrHiddenHost.querySelector('canvas');
+              const genImg = qrHiddenHost.querySelector('img');
+              qrCtx.imageSmoothingEnabled = false;
+              if (genCanvas && genCanvas.width > 0) {
+                qrCtx.drawImage(genCanvas, bx + pad, by + pad, boxSize - pad * 2, boxSize - pad * 2);
+                qrCtx.imageSmoothingEnabled = true;
+              } else if (genImg && genImg.complete && genImg.naturalWidth > 0) {
+                qrCtx.drawImage(genImg, bx + pad, by + pad, boxSize - pad * 2, boxSize - pad * 2);
+                qrCtx.imageSmoothingEnabled = true;
+              } else if (attempts < 10) {
+                setTimeout(() => drawGeneratedQr(attempts + 1), 60);
+              } else {
+                drawFallbackApiQr();
+              }
+            };
+            drawGeneratedQr(0);
+          } catch (e) {
+            drawFallbackApiQr();
+          }
+        } else {
+          drawFallbackApiQr();
+        }
+
+        // Call-to-action pill
+        qrCtx.fillStyle = '#9e2a2b';
+        qrCtx.beginPath();
+        qrCtx.roundRect(w / 2 - 260, 1290, 520, 96, 48);
+        qrCtx.fill();
+        qrCtx.strokeStyle = '#d4a34a';
+        qrCtx.lineWidth = 4;
+        qrCtx.stroke();
+
+        qrCtx.fillStyle = '#fdf6e3';
+        qrCtx.font = 'bold 40px "Inter", sans-serif';
+        qrCtx.fillText('SCAN TO ENTER', w / 2, 1352);
+
+        // Link caption
+        qrCtx.fillStyle = '#d4a34a';
+        qrCtx.font = '28px "Inter", sans-serif';
+        qrCtx.fillText(url.replace(/^https?:\/\//, ''), w / 2, 1465);
+
+        // Signature
+        qrCtx.fillStyle = '#fdf6e3';
+        qrCtx.font = '66px "Dancing Script", cursive, serif';
+        qrCtx.fillText('With warm wishes, Devanshu', w / 2, 1680);
+
+        qrCtx.fillStyle = '#d4a34a';
+        qrCtx.font = 'bold 30px "Inter", sans-serif';
+        qrCtx.fillText('CHRISTMAS 2026', w / 2, 1755);
+      }
+
+      document.getElementById('hud-qr-btn').addEventListener('click', () => {
+        drawQrStoryCard();
+        openModal('qr-modal');
+      });
+      qrLinkInput.addEventListener('input', drawQrStoryCard);
+      document.getElementById('qr-download-btn').addEventListener('click', () => {
+        const a = document.createElement('a');
+        a.download = 'christmas-wonderland-insta-story-qr.png';
+        a.href = qrCanvas.toDataURL('image/png');
         a.click();
         sfxBell();
       });
