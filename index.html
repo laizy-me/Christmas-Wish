@@ -788,9 +788,9 @@
 
         <label id="wm-consent-label" class="flex items-start gap-2 text-xs text-[#2b1d14] mt-3 mb-2 p-2 rounded-lg border border-transparent cursor-pointer">
           <input id="wm-consent" type="checkbox" required class="mt-0.5 accent-[#9e2a2b]" />
-          <span>Share the wish with Devanshu <span class="text-[#9e2a2b] font-semibold">*</span></span>
+          <span>Post my little wish to the North Pole. 💌 <span class="text-[#9e2a2b] font-semibold">*</span></span>
         </label>
-        <p id="wm-consent-error" class="hidden text-xs text-[#9e2a2b] font-semibold mb-2">Please tick the checkbox to share your wish with Devanshu before continuing. ✨</p>
+        <p id="wm-consent-error" class="hidden text-xs text-[#9e2a2b] font-semibold mb-2">Please tick "Post my little wish to the North Pole. 💌" before continuing.</p>
 
         <input type="text" id="wm-gotcha" name="_gotcha" class="hp-field" tabindex="-1" autocomplete="off" />
 
@@ -1617,7 +1617,7 @@
         wmConsentLabel.classList.add('input-error', 'bg-red-50');
         wmConsent.focus();
         vibrate(60);
-        showToast('Please tick "Share the wish with Devanshu" to continue! ✨');
+        showToast('Please tick "Post my little wish to the North Pole. 💌" to continue!');
       }
 
       wmConsent.addEventListener('change', () => {
@@ -1688,7 +1688,7 @@
         sfxBell();
         saveBtn.disabled = true;
         fb.classList.remove('hidden');
-        fb.textContent = 'Saving & sharing your wish...';
+        fb.textContent = 'Posting your little wish to the North Pole...';
 
         try {
           if (!honeypot) {
@@ -1701,7 +1701,7 @@
               body: JSON.stringify(payload)
             });
             if (!res.ok) throw new Error('Network error');
-            fb.textContent = 'Wish saved & shared with Devanshu! ✨';
+            fb.textContent = 'Your little wish has been posted to the North Pole! 💌';
           }
         } catch (err) {
           fb.textContent = 'Saved locally on your device! (Sharing unavailable right now)';
